@@ -1,0 +1,32 @@
+# Crea la release di un tag v* con gli APK pubblicati su hotelconnect.bais.info/android
+# (gli stessi che l'app propone come aggiornamento).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica gli APK dal sito
+        run: |
+          curl -fsSL -o hotelconnect-ospite.apk https://hotelconnect.bais.info/android/hotelconnect-ospite.apk
+          curl -fsSL -o hotelconnect-autista.apk https://hotelconnect.bais.info/android/hotelconnect-autista.apk
+          sha256sum *.apk | tee SHA256SUMS.txt
+          [ -f "notes/${GITHUB_REF_NAME}.md" ] && cp "notes/${GITHUB_REF_NAME}.md" notes.md || echo "Hotel Connect ${GITHUB_REF_NAME}" > notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Hotel Connect ${{ github.ref_name }}
+          body_path: notes.md
+          files: |
+            hotelconnect-ospite.apk
+            hotelconnect-autista.apk
+            SHA256SUMS.txt
+          make_latest: 'true'
+          fail_on_unmatched_files: true
