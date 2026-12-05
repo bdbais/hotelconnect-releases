@@ -2,9 +2,13 @@
 # (gli stessi che l'app propone come aggiornamento).
 name: Release
 
+# Si avvia aggiungendo notes/vX.Y.Z.md su main (crea il tag) oppure con il push di un tag v*.
 on:
   push:
+    branches: [main]
+    paths: ['notes/**']
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,15 +18,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Versione
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then V="$GITHUB_REF_NAME"; else V=$(ls notes | sed 's/\.md$//' | sort -V | tail -1); fi
+          echo "tag=$V" >> "$GITHUB_OUTPUT"; echo "Versione $V"
       - name: Scarica gli APK dal sito
         run: |
           curl -fsSL -o hotelconnect-ospite.apk https://hotelconnect.bais.info/android/hotelconnect-ospite.apk
           curl -fsSL -o hotelconnect-autista.apk https://hotelconnect.bais.info/android/hotelconnect-autista.apk
           sha256sum *.apk | tee SHA256SUMS.txt
-          [ -f "notes/${GITHUB_REF_NAME}.md" ] && cp "notes/${GITHUB_REF_NAME}.md" notes.md || echo "Hotel Connect ${GITHUB_REF_NAME}" > notes.md
+          V="${{ steps.v.outputs.tag }}"; [ -f "notes/$V.md" ] && cp "notes/$V.md" notes.md || echo "Hotel Connect $V" > notes.md
       - uses: softprops/action-gh-release@v2
         with:
-          name: Hotel Connect ${{ github.ref_name }}
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: Hotel Connect ${{ steps.v.outputs.tag }}
           body_path: notes.md
           files: |
             hotelconnect-ospite.apk
