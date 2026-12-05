@@ -1,5 +1,4 @@
-# Crea la release di un tag v* con gli APK pubblicati su hotelconnect.bais.info/android
-# (gli stessi che l'app propone come aggiornamento).
+# Crea la release con gli APK firmati della cartella apk/ (gli stessi di hotelconnect.bais.info/android).
 name: Release
 
 # Si avvia aggiungendo notes/vX.Y.Z.md su main (crea il tag) oppure con il push di un tag v*.
@@ -23,10 +22,9 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then V="$GITHUB_REF_NAME"; else V=$(ls notes | sed 's/\.md$//' | sort -V | tail -1); fi
           echo "tag=$V" >> "$GITHUB_OUTPUT"; echo "Versione $V"
-      - name: Scarica gli APK dal sito
+      - name: APK della versione (cartella apk/, gli stessi pubblicati su hotelconnect.bais.info/android)
         run: |
-          curl -fsSL -o hotelconnect-ospite.apk https://hotelconnect.bais.info/android/hotelconnect-ospite.apk
-          curl -fsSL -o hotelconnect-autista.apk https://hotelconnect.bais.info/android/hotelconnect-autista.apk
+          cp apk/hotelconnect-ospite.apk apk/hotelconnect-autista.apk .
           sha256sum *.apk | tee SHA256SUMS.txt
           V="${{ steps.v.outputs.tag }}"; [ -f "notes/$V.md" ] && cp "notes/$V.md" notes.md || echo "Hotel Connect $V" > notes.md
       - uses: softprops/action-gh-release@v2
